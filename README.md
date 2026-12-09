@@ -20,6 +20,8 @@ The FBI download API drops connections under heavy parallel use; the tool tries 
 
 ## Install
 
+Needs Python 3.11 or newer.
+
 ```
 pip install git+https://github.com/ivanvia7/nibrs-tables
 nibrs-tables offenses DE 2023 --out de-2023.csv
