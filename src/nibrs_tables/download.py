@@ -18,10 +18,13 @@ class NoFileError(ValueError):
 def get_with_retries(url: str, params: dict[str, str]) -> httpx.Response:
     for attempt in range(1, ATTEMPTS):
         try:
-            return httpx.get(url, params=params, timeout=30)
+            response = httpx.get(url, params=params, timeout=30)
+            if response.status_code != 429 and response.status_code < 500:
+                return response
         except httpx.TransportError:
-            time.sleep(RETRY_WAIT_S * attempt)
-    return httpx.get(url, params=params, timeout=30)  # last try raises to the caller
+            pass
+        time.sleep(RETRY_WAIT_S * attempt)
+    return httpx.get(url, params=params, timeout=30)  # caller sees the last error
 
 
 def signed_url(state: str, year: int) -> str:

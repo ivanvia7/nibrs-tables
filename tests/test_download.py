@@ -64,3 +64,24 @@ def test_api_timeout_is_retried(tmp_path, monkeypatch):
     respx.get(SIGNED).mock(return_value=httpx.Response(200, content=ZIP_BYTES))
 
     assert download_zip("DE", 2023, tmp_path).read_bytes() == ZIP_BYTES
+
+
+@respx.mock
+def test_api_503_is_retried(tmp_path, monkeypatch):
+    monkeypatch.setattr("nibrs_tables.download.RETRY_WAIT_S", 0)
+    respx.get(SIGNED_URL_API).mock(
+        side_effect=[httpx.Response(503), httpx.Response(200, json={KEY: SIGNED})]
+    )
+    respx.get(SIGNED).mock(return_value=httpx.Response(200, content=ZIP_BYTES))
+
+    assert download_zip("DE", 2023, tmp_path).read_bytes() == ZIP_BYTES
+
+
+@respx.mock
+def test_api_503_on_every_try_raises(tmp_path, monkeypatch):
+    monkeypatch.setattr("nibrs_tables.download.RETRY_WAIT_S", 0)
+    api = respx.get(SIGNED_URL_API).mock(return_value=httpx.Response(503))
+
+    with pytest.raises(httpx.HTTPStatusError, match="503"):
+        download_zip("DE", 2023, tmp_path)
+    assert api.call_count == 4
